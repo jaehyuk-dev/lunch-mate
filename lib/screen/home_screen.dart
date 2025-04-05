@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/database_helper.dart';
+import '../service/loading_service.dart';
 
 class HomeScreen extends StatefulWidget {
   final Function(int)? onTabChange; // 탭 변경을 위한 콜백 함수 추가
@@ -36,24 +37,59 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ✅ 데이터베이스에서 메뉴 가져오기
   Future<void> _loadMenus() async {
-    List<Map<String, dynamic>> menus = await dbHelper.getMenus();
+    try {
+      await LoadingService.withLoading(() async {
+        List<Map<String, dynamic>> menus = await dbHelper.getMenus();
 
-    setState(() {
-      _menuList = menus;
-    });
+        if (mounted) {
+          setState(() {
+            _menuList = menus;
+          });
+        }
+      });
+    } catch (e) {
+      print('메뉴 로딩 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('메뉴 로딩 중 오류가 발생했습니다.')),
+        );
+      }
+    }
   }
 
-  // ✅ 최근 선택된 메뉴 3개 가져오기
+// ✅ 최근 선택된 메뉴 3개 가져오기
   Future<void> _loadRecentMenus() async {
-    List<Map<String, dynamic>> recentMenus = await dbHelper.getRecentSelectedMenus();
-    setState(() {
-      _recentMenus = recentMenus;
-    });
+    try {
+      await LoadingService.withLoading(() async {
+        List<Map<String, dynamic>> recentMenus = await dbHelper.getRecentSelectedMenus();
+
+        if (mounted) {
+          setState(() {
+            _recentMenus = recentMenus;
+          });
+        }
+      });
+    } catch (e) {
+      print('최근 메뉴 로딩 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('최근 기록 로딩 중 오류가 발생했습니다.')),
+        );
+      }
+    }
   }
 
   Future<int> _getRollingDuration() async {
-    final prefs = await SharedPreferences.getInstance();
-    return (prefs.getDouble('rolling_duration') ?? 3.0).toInt(); // ✅ double → int 변환
+    try {
+      return await LoadingService.withLoading(() async {
+        final prefs = await SharedPreferences.getInstance();
+        return (prefs.getDouble('rolling_duration') ?? 3.0).toInt();
+      });
+    } catch (e) {
+      print('롤링 시간 로드 오류: $e');
+      // 기본값으로 3초 반환
+      return 3;
+    }
   }
 
   void _startRolling() async {
@@ -63,47 +99,84 @@ class _HomeScreenState extends State<HomeScreen> {
       _isRolling = true;
     });
 
-    int rollingDuration = await _getRollingDuration(); // ✅ 설정된 시간 가져오기
-    int duration = rollingDuration * 1000; // 초 단위를 밀리초로 변환
-    int interval = 100;
-    int count = 0;
+    try {
+      int rollingDuration = await _getRollingDuration(); // 이미 LoadingService 적용됨
+      int duration = rollingDuration * 1000; // 초 단위를 밀리초로 변환
+      int interval = 100;
+      int count = 0;
 
-    _timer = Timer.periodic(Duration(milliseconds: interval), (timer) {
-      setState(() {
-        _selectedMenu = _menuList[Random().nextInt(_menuList.length)]['name'];
+      _timer = Timer.periodic(Duration(milliseconds: interval), (timer) {
+        if (mounted) {
+          setState(() {
+            _selectedMenu = _menuList[Random().nextInt(_menuList.length)]['name'];
+          });
+        }
+
+        count += interval;
+        if (count >= duration) {
+          timer.cancel();
+          _finishRolling();
+        }
       });
-
-      count += interval;
-      if (count >= duration) {
-        timer.cancel();
-        _finishRolling();
-      }
-    });
+    } catch (e) {
+      print('롤링 시작 오류: $e');
+      setState(() {
+        _isRolling = false;
+      });
+    }
   }
 
   void _finishRolling() async {
-    setState(() {
-      _isRolling = false;
-    });
+    try {
+      await LoadingService.withLoading(() async {
+        print("선택된 메뉴: $_selectedMenu");
 
-    print("선택된 메뉴: $_selectedMenu");
-
-    // ✅ DB 저장이 완료될 때까지 기다린 후 UI 업데이트
-    await dbHelper.insertSelectedMenu(_selectedMenu);
-    await _loadRecentMenus(); // ✅ insert가 끝난 후 실행!
+        // ✅ DB 저장이 완료될 때까지 기다린 후 UI 업데이트
+        await dbHelper.insertSelectedMenu(_selectedMenu);
+        await dbHelper.getRecentSelectedMenus().then((recentMenus) {
+          if (mounted) {
+            setState(() {
+              _recentMenus = recentMenus;
+              _isRolling = false;
+            });
+          }
+        });
+      });
+    } catch (e) {
+      print('롤링 완료 처리 오류: $e');
+      if (mounted) {
+        setState(() {
+          _isRolling = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('메뉴 선택 결과 저장 중 오류가 발생했습니다.')),
+        );
+      }
+    }
   }
 
   Future<void> _launchNaverMap(String keyword) async {
-    final encodedKeyword = Uri.encodeComponent(keyword);
-    final appSchemeUrl = "nmap://search?query=$encodedKeyword&appname=com.app.lunch_mate";
-    final webUrl = "https://m.map.naver.com/search2/search.naver?query=$encodedKeyword";
+    try {
+      await LoadingService.withLoading(() async {
+        final encodedKeyword = Uri.encodeComponent(keyword);
+        final appSchemeUrl = "nmap://search?query=$encodedKeyword&appname=com.app.lunch_mate";
+        final webUrl = "https://m.map.naver.com/search2/search.naver?query=$encodedKeyword";
 
-    // 네이버 지도 앱이 설치되어 있는지 확인
-    if (await canLaunchUrl(Uri.parse(appSchemeUrl))) {
-      await launchUrl(Uri.parse(appSchemeUrl));
-    } else {
-      // 앱이 없으면 웹 브라우저에서 열기
-      await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+        // 네이버 지도 앱이 설치되어 있는지 확인
+        if (await canLaunchUrl(Uri.parse(appSchemeUrl))) {
+          await launchUrl(Uri.parse(appSchemeUrl));
+        } else {
+          // 앱이 없으면 웹 브라우저에서 열기
+          await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+        }
+      });
+    } catch (e) {
+      print('네이버 지도 열기 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('지도 앱 실행 중 오류가 발생했습니다.')),
+        );
+      }
     }
   }
 

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../core/database_helper.dart';
+import '../service/loading_service.dart';
 
 class HistoryScreen extends StatefulWidget {
   const HistoryScreen({super.key});
@@ -17,26 +18,56 @@ class _HistoryScreenState extends State<HistoryScreen> {
   List<Map<String, dynamic>> _menusHistory = []; // ✅ 최근 선택된 메뉴 리스트
 
   Future<void> _loadAllMenus() async {
-    List<Map<String, dynamic>> allMenus = await dbHelper.getAllMenus();
-    setState(() {
-      _menusHistory = allMenus;
-    });
+    try {
+      await LoadingService.withLoading(() async {
+        List<Map<String, dynamic>> allMenus = await dbHelper.getAllMenus();
+        if (mounted) {
+          setState(() {
+            _menusHistory = allMenus;
+          });
+        }
+      });
+    } catch (e) {
+      print('메뉴 히스토리 로딩 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('메뉴 히스토리 로딩 중 오류가 발생했습니다.')),
+        );
+      }
+    }
   }
 
   Future<void> _deleteMenu(int id) async {
     await dbHelper.deleteSelectedMenu(id); // ✅ DB에서 삭제
-    _loadAllMenus(); // ✅ UI 갱신
+    // 삭제 후 리스트 다시 로드 (LoadingService 내부에서)
+    List<Map<String, dynamic>> allMenus = await dbHelper.getAllMenus();
+    if (mounted) {
+      setState(() {
+        _menusHistory = allMenus;
+      });
+    }
   }
 
   Future<void> _launchNaverMap(String keyword) async {
-    final encodedKeyword = Uri.encodeComponent(keyword);
-    final appSchemeUrl = "nmap://search?query=$encodedKeyword&appname=com.app.lunch_mate";
-    final webUrl = "https://m.map.naver.com/search2/search.naver?query=$encodedKeyword";
+    try {
+      await LoadingService.withLoading(() async {
+        final encodedKeyword = Uri.encodeComponent(keyword);
+        final appSchemeUrl = "nmap://search?query=$encodedKeyword&appname=com.app.lunch_mate";
+        final webUrl = "https://m.map.naver.com/search2/search.naver?query=$encodedKeyword";
 
-    if (await canLaunchUrl(Uri.parse(appSchemeUrl))) {
-      await launchUrl(Uri.parse(appSchemeUrl));
-    } else {
-      await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+        if (await canLaunchUrl(Uri.parse(appSchemeUrl))) {
+          await launchUrl(Uri.parse(appSchemeUrl));
+        } else {
+          await launchUrl(Uri.parse(webUrl), mode: LaunchMode.externalApplication);
+        }
+      });
+    } catch (e) {
+      print('네이버 지도 열기 오류: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('지도 앱 실행 중 오류가 발생했습니다.')),
+        );
+      }
     }
   }
 
