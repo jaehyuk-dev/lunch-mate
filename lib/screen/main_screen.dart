@@ -24,11 +24,19 @@ class _MainScreenState extends State<MainScreen> {
   }
 
   // 다른 화면으로 이동할 콘텐츠 준비
-  final List<Widget> _screens = [
-    const HomeScreen(),
-    const HistoryScreen(),
-    const SettingScreen(),
-  ];
+  late final List<Widget> _screens;
+
+  @override
+  void initState() {
+    super.initState();
+
+    // 화면 초기화 - HomeScreen에 콜백 함수 전달
+    _screens = [
+      HomeScreen(onTabChange: _onItemTapped),
+      const HistoryScreen(),
+      const SettingScreen(),
+    ];
+  }
 
   // 테스트용 비동기 함수
   void temp() async {
