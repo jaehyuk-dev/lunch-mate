@@ -52,7 +52,7 @@ class _MainScreenState extends State<MainScreen> {
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.history),
-          label: '목록',
+          label: '히스토리',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.settings),
