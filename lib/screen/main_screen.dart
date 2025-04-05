@@ -1,3 +1,6 @@
+import 'package:app_template/screen/history_screen.dart';
+import 'package:app_template/screen/home_screen.dart';
+import 'package:app_template/screen/setting_screen.dart';
 import 'package:app_template/widget/main_layout.dart';
 import 'package:flutter/material.dart';
 
@@ -22,9 +25,9 @@ class _MainScreenState extends State<MainScreen> {
 
   // 다른 화면으로 이동할 콘텐츠 준비
   final List<Widget> _screens = [
-    const Center(child: Text('홈 화면')),
-    const Center(child: Text('검색 화면')),
-    const Center(child: Text('설정 화면')),
+    const HomeScreen(),
+    const HistoryScreen(),
+    const SettingScreen(),
   ];
 
   // 테스트용 비동기 함수
@@ -37,7 +40,7 @@ class _MainScreenState extends State<MainScreen> {
   @override
   Widget build(BuildContext context) {
     return MainLayout(
-      logoText: "App Template",
+      logoText: "점메추!",
       settingMenu: Placeholder(),
       body: _screens[_currentIndex],
       currentIndex: _currentIndex,
@@ -48,8 +51,8 @@ class _MainScreenState extends State<MainScreen> {
           label: '홈',
         ),
         BottomNavigationBarItem(
-          icon: Icon(Icons.search),
-          label: '검색',
+          icon: Icon(Icons.history),
+          label: '목록',
         ),
         BottomNavigationBarItem(
           icon: Icon(Icons.settings),

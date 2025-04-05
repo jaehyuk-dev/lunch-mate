@@ -74,7 +74,7 @@ class _MainLayoutState extends State<MainLayout> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // 배너 광고 위젯
-                  const BannerAdWidget(),
+                  // const BannerAdWidget(),
                   // BottomNavigationBar
                   BottomNavigationBar(
                     backgroundColor: AppColor.mainWhite,
