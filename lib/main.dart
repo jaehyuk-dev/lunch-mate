@@ -1,6 +1,6 @@
-import 'package:app_template/screen/main_screen.dart';
-import 'package:app_template/service/loading_service.dart';
-import 'package:app_template/widget/custom_indicator.dart';
+import 'package:lunch_mate/screen/main_screen.dart';
+import 'package:lunch_mate/service/loading_service.dart';
+import 'package:lunch_mate/widget/custom_indicator.dart';
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:provider/provider.dart';

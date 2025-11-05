@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:app_template/core/constants.dart';
+import 'package:lunch_mate/core/constants.dart';
 
 class BannerAdWidget extends StatefulWidget {
   const BannerAdWidget({super.key});

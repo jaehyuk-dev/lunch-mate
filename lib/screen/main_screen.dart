@@ -1,7 +1,7 @@
-import 'package:app_template/screen/history_screen.dart';
-import 'package:app_template/screen/home_screen.dart';
-import 'package:app_template/screen/setting_screen.dart';
-import 'package:app_template/widget/main_layout.dart';
+import 'package:lunch_mate/screen/history_screen.dart';
+import 'package:lunch_mate/screen/home_screen.dart';
+import 'package:lunch_mate/screen/setting_screen.dart';
+import 'package:lunch_mate/widget/main_layout.dart';
 import 'package:flutter/material.dart';
 
 import '../service/loading_service.dart';
